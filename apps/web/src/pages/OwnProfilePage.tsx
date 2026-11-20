@@ -104,6 +104,7 @@ import OwnProfile from '../components/ui/OwnProfile';
 import ProfileSkeleton from '../components/ui/ProfileSkeleton';
 import { api } from '../lib/apiClient';
 import PostGrid from '../components/ui/PostGrid';
+import SavedPosts from '../components/profile/SavedPosts';
 import { useCreatePost } from '../context/createPost';
 import FollowListModal from '../components/social/FollowListModal';
 import { fetchUserProfile, type FollowListKind } from '../lib/users';
@@ -195,6 +196,7 @@ export default function OwnProfilePage() {
           onOpenList={setListKind}
           onProfileUpdate={handleProfileUpdate}
           postsPanel={<PostGrid onCreate={openCreate} />}
+          savedPanel={<SavedPosts />}
         />
       ) : null}
 

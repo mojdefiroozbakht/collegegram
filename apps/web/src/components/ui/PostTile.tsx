@@ -1,11 +1,11 @@
 import { Layers } from 'lucide-react';
 import { safeImageSrc, type PostTile as Tile } from '../../lib/posts';
 
-export default function PostTile({ post }: { post: Tile }) {
+export default function PostTile({ post, onOpen }: { post: Tile; onOpen?: () => void }) {
     const src = safeImageSrc(post.coverUrl);
 
-    return (
-        <div className="relative aspect-square select-none overflow-hidden bg-subtle">
+    const content = (
+        <>
             {src && (
                 <img
                     src={src}
@@ -21,6 +21,21 @@ export default function PostTile({ post }: { post: Tile }) {
                 <Layers size={18} strokeWidth={2} />
                 </span>
             )}
-        </div>
+        </>
     );
+
+    if (onOpen) {
+        return (
+            <button
+                type="button"
+                onClick={onOpen}
+                aria-label="نمایش پست"
+                className="relative block aspect-square cursor-pointer select-none overflow-hidden bg-subtle transition-opacity hover:opacity-90"
+            >
+                {content}
+            </button>
+        );
+    }
+
+    return <div className="relative aspect-square select-none overflow-hidden bg-subtle">{content}</div>;
 }

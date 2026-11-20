@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './apiClient';
+import type { Engagement } from './postDetail';
 
 export type FeedAuthor = { username: string; displayName: string | null; avatarUrl: string | null };
 export type FeedMedia = { position: number; url: string };
-export type FeedPost = {
+export type FeedPost = Engagement & {
     id: number;
     createdAt: string; // ISO
     caption: string | null;
@@ -55,10 +56,6 @@ export function fullDate(iso: string): string {
     return Number.isNaN(time) ? '' : dateAndTime.format(time);
 }
 
-
-export function engagementOf(postId: number): { likes: number; comments: number } {
-  return { likes: postId % 100 , comments: postId % 25 };
-}
 
 export function useFeed() {
     const [posts, setPosts] = useState<FeedPost[]>([]);

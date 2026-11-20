@@ -1,8 +1,9 @@
 import { MAX_FEED_ROWS, findFeedPosts } from '../repositories/feedRepository.js';
+import { EMPTY_ENGAGEMENT, findEngagement, type Engagement } from '../repositories/engagementRepository.js';
 
 const MAX_PAGE_SIZE = MAX_FEED_ROWS - 1;
 
-export type FeedPost = {
+export type FeedPost = Engagement & {
     id: number;
     createdAt: string;
     caption: string | null;
@@ -26,6 +27,7 @@ export async function getFeed(
     const rows = await findFeedPosts(viewerId, { limit: limit + 1, cursor });
 
     const page = rows.slice(0, limit);
+    const engagement = await findEngagement(page.map((row) => row.id), viewerId);
     const last = page.at(-1);
 
     const posts: FeedPost[] = page
@@ -43,6 +45,7 @@ export async function getFeed(
             avatarUrl: row.author.avatarUrl,
         },
         media: row.media,
+        ...(engagement.get(row.id) ?? EMPTY_ENGAGEMENT),
         }));
 
     return { posts, nextCursor: rows.length > limit && last ? last.id : null };

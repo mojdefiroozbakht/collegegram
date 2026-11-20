@@ -3,6 +3,8 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import { postPaths, postSchemas } from '../docs/posts.js';
 import { profilePaths, profileSchemas } from '../docs/profile.js';
 import { userPaths, userSchemas } from '../docs/users.js';
+import { engagementPaths, engagementSchemas } from '../docs/engagement.js';
+import { commentPaths, commentSchemas } from '../docs/comments.js';
 
 const options: swaggerJsdoc.Options = {
   definition: {
@@ -25,6 +27,8 @@ const options: swaggerJsdoc.Options = {
       ...postPaths,
       ...profilePaths,
       ...userPaths,
+      ...engagementPaths,
+      ...commentPaths,
     },
 
     components: {
@@ -32,6 +36,8 @@ const options: swaggerJsdoc.Options = {
         ...postSchemas,
         ...profileSchemas,
         ...userSchemas,
+        ...engagementSchemas,
+        ...commentSchemas,
       },
       securitySchemes: {
         bearerAuth: {

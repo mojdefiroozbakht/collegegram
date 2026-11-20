@@ -1,101 +1,136 @@
-import { and, desc, eq, isNull, count } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { comments, users } from "../db/schema.js";
+import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { commentLikes, comments, users } from '../db/schema.js';
 
-const MAX_COMMENTS_PER_PAGE = 100;
+// جدول comments در پروژه‌ی ما ستون‌های content و parentCommentId دارد؛
+// اینجا اسمشان را به body و parentId برمی‌گردانیم تا بقیه‌ی کد و فرانت همان شکل قرارداد را ببینند.
+const commentColumns = {
+  id: comments.id,
+  postId: comments.postId,
+  userId: comments.userId,
+  parentId: comments.parentCommentId,
+  body: comments.content,
+  createdAt: comments.createdAt,
+};
 
-function assertPositiveId(id: number, fieldName: string): void {
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new RangeError(`${fieldName} must be a positive safe integer`);
-  }
-}
-
-function validatePagination(limit: number, offset: number): void {
-  if (
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > MAX_COMMENTS_PER_PAGE
-  ) {
-    throw new RangeError(
-      `limit must be an integer between 1 and ${MAX_COMMENTS_PER_PAGE}`,
-    );
-  }
-
-  if (!Number.isSafeInteger(offset) || offset < 0) {
-    throw new RangeError("offset must be a non-negative safe integer");
-  }
-}
-
-export type CommentWithUser = {
+export type Comment = {
   id: number;
   postId: number;
   userId: number;
-  parentCommentId: number | null;
-  content: string;
+  parentId: number | null;
+  body: string;
   createdAt: Date;
-  user: {
-    id: number;
-    username: string;
-    displayName: string | null;
-    avatarUrl: string | null;
-  };
 };
 
-export async function findCommentsByPost(
-  postId: number,
-  {
-    limit,
-    offset,
-  }: {
-    limit: number;
-    offset: number;
-  },
-) {
-  assertPositiveId(postId, "postId");
-  validatePagination(limit, offset);
-  const rows = await db
-    .select({
-      id: comments.id,
-      postId: comments.postId,
-      userId: comments.userId,
-      parentCommentId: comments.parentCommentId,
-      content: comments.content,
-      createdAt: comments.createdAt,
-      user: {
-        id: users.id,
-        username: users.username,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-      },
+const authorColumns = {
+  id: users.id,
+  username: users.username,
+  displayName: users.displayName,
+  avatarUrl: users.avatarUrl,
+};
+
+export type CommentRow = {
+  comment: Comment;
+  author: { id: number; username: string; displayName: string | null; avatarUrl: string | null };
+};
+
+export async function findCommentById(id: number): Promise<Comment | undefined> {
+  const [row] = await db.select(commentColumns).from(comments).where(eq(comments.id, id)).limit(1);
+  return row;
+}
+
+export async function insertComment(input: {
+  postId: number;
+  userId: number;
+  parentId: number | null;
+  body: string;
+}): Promise<Comment> {
+  const [row] = await db
+    .insert(comments)
+    .values({
+      postId: input.postId,
+      userId: input.userId,
+      parentCommentId: input.parentId,
+      content: input.body,
     })
+    .returning(commentColumns);
+  if (!row) throw new Error('Failed to insert comment');
+  return row;
+}
+
+export async function deleteComment(id: number): Promise<void> {
+  await db.delete(comments).where(eq(comments.id, id));
+}
+
+export async function findTopLevelComments(
+  postId: number,
+  { limit, offset }: { limit: number; offset: number },
+): Promise<CommentRow[]> {
+  return db
+    .select({ comment: commentColumns, author: authorColumns })
     .from(comments)
-    .innerJoin(users, eq(comments.userId, users.id))
+    .innerJoin(users, eq(users.id, comments.userId))
     .where(and(eq(comments.postId, postId), isNull(comments.parentCommentId)))
-    .orderBy(desc(comments.createdAt), desc(comments.id))
+    .orderBy(asc(comments.createdAt), asc(comments.id))
     .limit(limit)
     .offset(offset);
-
-  return rows;
 }
 
-
-export async function countCommentsByPost(
-  postId: number,
-): Promise<number> {
-  assertPositiveId(postId, 'postId');
-
-  const [result] = await db
-    .select({
-      total: count(),
-    })
+export async function findReplies(parentIds: number[]): Promise<CommentRow[]> {
+  if (parentIds.length === 0) return [];
+  return db
+    .select({ comment: commentColumns, author: authorColumns })
     .from(comments)
-    .where(
-      and(
-        eq(comments.postId, postId),
-        isNull(comments.parentCommentId),
-      ),
-    );
-
-   return result?.total ?? 0;
+    .innerJoin(users, eq(users.id, comments.userId))
+    .where(inArray(comments.parentCommentId, parentIds))
+    .orderBy(asc(comments.createdAt), asc(comments.id));
 }
 
+export async function findCommentWithAuthor(id: number): Promise<CommentRow | undefined> {
+  const [row] = await db
+    .select({ comment: commentColumns, author: authorColumns })
+    .from(comments)
+    .innerJoin(users, eq(users.id, comments.userId))
+    .where(eq(comments.id, id))
+    .limit(1);
+  return row;
+}
+
+export async function findCommentLikes(
+  commentIds: number[],
+  viewerId: number,
+): Promise<{ counts: Map<number, number>; liked: Set<number> }> {
+  const counts = new Map<number, number>();
+  const liked = new Set<number>();
+  if (commentIds.length === 0) return { counts, liked };
+
+  const [countRows, likedRows] = await Promise.all([
+    db
+      .select({ commentId: commentLikes.commentId, n: count() })
+      .from(commentLikes)
+      .where(inArray(commentLikes.commentId, commentIds))
+      .groupBy(commentLikes.commentId),
+    db
+      .select({ commentId: commentLikes.commentId })
+      .from(commentLikes)
+      .where(and(inArray(commentLikes.commentId, commentIds), eq(commentLikes.userId, viewerId))),
+  ]);
+
+  for (const row of countRows) counts.set(row.commentId, Number(row.n));
+  for (const row of likedRows) liked.add(row.commentId);
+  return { counts, liked };
+}
+
+export async function addCommentLike(commentId: number, userId: number): Promise<boolean> {
+  const rows = await db.insert(commentLikes).values({ commentId, userId }).onConflictDoNothing().returning();
+  return rows.length > 0;
+}
+
+export async function removeCommentLike(commentId: number, userId: number): Promise<void> {
+  await db.delete(commentLikes).where(and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, userId)));
+}
+
+export async function countCommentLikes(commentId: number): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(commentLikes).where(eq(commentLikes.commentId, commentId));
+  return Number(row?.n ?? 0);
+}
