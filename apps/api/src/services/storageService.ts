@@ -7,7 +7,7 @@ import { AppError } from '../middleware/errors.js';
 export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR || 'uploads');
 export const UPLOAD_URL_PREFIX = '/uploads';
 
-export type UploadFolder = 'avatars' | 'posts';
+export type UploadFolder = 'avatars' | 'posts' | 'stories';
 
 export type IncomingFile = {
   buffer: Buffer;
@@ -17,6 +17,7 @@ export type IncomingFile = {
 const MAX_SIDE: Record<UploadFolder, number> = {
   avatars: 512,
   posts: 1440,
+  stories: 1920,
 };
 
 export async function saveImage(file: IncomingFile, folder: UploadFolder): Promise<string> {
@@ -47,3 +48,4 @@ export async function deleteFile(url: string | null | undefined): Promise<void> 
 
   await fs.rm(target, { force: true });
 }
+

@@ -32,10 +32,6 @@ export const notificationType = pgEnum("notification_type", [
   "COMMENT_LIKE",
   "COMMENT_REPLY",
 ]);
-export const storyMediaType = pgEnum("story_media_type", [
-  "IMAGE",
-  "VIDEO",
-]);
 
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -100,11 +96,9 @@ export const stories = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
 
-    mediaUrl: text("media_url").notNull(),
+    imageUrl: text("image_url").notNull(),
 
-    mediaType: storyMediaType("media_type").notNull(),
-
-    text: text("text"),
+    caption: text("caption"),
 
     closeFriendsOnly: boolean("close_friends_only")
       .notNull()
@@ -115,14 +109,14 @@ export const stories = pgTable(
       .defaultNow(),
 
     expiresAt: timestamp("expires_at", { withTimezone: true })
-      .notNull(),
+      .notNull()
+      .default(sql`now() + interval '24 hours'`),
   },
   (t) => [
-    index("stories_user_created_idx").on(t.userId, t.createdAt),
-
     index("stories_user_expires_idx").on(t.userId, t.expiresAt),
-
     index("stories_expires_idx").on(t.expiresAt),
+    index("stories_user_created_idx").on(t.userId, t.createdAt),
+    check("stories_expires_after_created", sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 );
 
@@ -493,6 +487,5 @@ export type NewSavedPost = typeof savedPosts.$inferInsert;
 export type Story = typeof stories.$inferSelect;
 export type NewStory = typeof stories.$inferInsert;
 
-export type StoryMediaType = (typeof storyMediaType.enumValues)[number];
 export type StoryView = typeof storyViews.$inferSelect;
 export type NewStoryView = typeof storyViews.$inferInsert;

@@ -18,6 +18,8 @@ export const errorMessages: Record<string, string> = {
   NO_MEDIA: 'حداقل یک عکس انتخاب کن.',
   TOO_MANY_FILES: 'حداکثر ۱۰ عکس می‌توانی بفرستی.',
   BAD_UPLOAD: 'آپلود فایل با مشکل مواجه شد.',
+  STORY_LIMIT: 'تعداد استوری‌های فعال به حداکثر رسیده است.',
+  STORY_NOT_FOUND: 'استوری پیدا نشد.',
 };
 
 export function messageFor(error: unknown): string {

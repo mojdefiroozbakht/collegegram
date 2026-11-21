@@ -44,3 +44,8 @@
 body {
   @apply bg-page font-sans text-ink antialiased;
 }
+
+@keyframes story-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

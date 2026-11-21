@@ -56,6 +56,19 @@ export const postMediaUpload = withUploadErrors(
   'حداکثر ۱۰ عکس می‌توانی بفرستی.',
 );
 
+export const STORY_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+export const storyUpload = withUploadErrors(
+  multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: STORY_IMAGE_MAX_BYTES, files: 1, fields: 6, fieldSize: 10_000 },
+    fileFilter: imagesOnly,
+  }).single('media'),
+  'media',
+  'عکس استوری حداکثر ۱۰ مگابایت باشد.',
+  'برای هر استوری فقط یک عکس',
+);
+
 export const avatarUpload = withUploadErrors(
   multer({
     storage: multer.memoryStorage(),

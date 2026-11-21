@@ -23,6 +23,7 @@ import commentRoutes from './routes/commentRoutes.js';
 import postLikeRoutes from './routes/postLikeRoutes.js';
 import engagementRoutes from './routes/engagementRoutes.js';
 import commentLikeRoutes from './routes/commentLikeRoutes.js';
+import storyRoutes from './routes/storyRoutes.js';
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use('/api/blocks', blockRoutes);
 app.use('/api/follow-requests', followRequestRoutes);
 app.use('/api/explore', exploreRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api', storyRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });

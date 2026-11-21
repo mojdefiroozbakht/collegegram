@@ -16,6 +16,7 @@ import UserProfilePage from './pages/UserProfilePage';
 import ExplorePage from './pages/ExplorePage';
 import TagPostsPage from './pages/TagPostsPage';
 import { PostDetailProvider } from './context/PostDetailContext';
+import { StoriesProvider } from './context/StoriesContext';
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -26,21 +27,23 @@ export default function App() {
       <AuthProvider>
         <CreatePostProvider>
           <PostDetailProvider>
-            <Routes>
-              <Route path="/" element={<Navigate to="/home" replace />} />
-              <Route path="/login" element={guest(<LoginPage />)} />
-              <Route path="/login/otp" element={guest(<LoginOtpPage />)} />
-              <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
-              <Route path="/reset-password" element={guest(<ResetPasswordPage />)} />
-              <Route path="/register" element={guest(<RegisterPage />)} />
-              <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
-              <Route path="/home" element={protect(<HomePage />)} />
-              <Route path="/explore" element={protect(<ExplorePage />)} />
-              <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
-              <Route path="/profile" element={protect(<OwnProfilePage />)} />
-              <Route path="/users/:username" element={protect(<UserProfilePage />)} />
-              <Route path="*" element={<Navigate to="/home" replace />} />
-            </Routes>
+            <StoriesProvider>
+              <Routes>
+                <Route path="/" element={<Navigate to="/home" replace />} />
+                <Route path="/login" element={guest(<LoginPage />)} />
+                <Route path="/login/otp" element={guest(<LoginOtpPage />)} />
+                <Route path="/forgot-password" element={guest(<ForgotPasswordPage />)} />
+                <Route path="/reset-password" element={guest(<ResetPasswordPage />)} />
+                <Route path="/register" element={guest(<RegisterPage />)} />
+                <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
+                <Route path="/home" element={protect(<HomePage />)} />
+                <Route path="/explore" element={protect(<ExplorePage />)} />
+                <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
+                <Route path="/profile" element={protect(<OwnProfilePage />)} />
+                <Route path="/users/:username" element={protect(<UserProfilePage />)} />
+                <Route path="*" element={<Navigate to="/home" replace />} />
+              </Routes>
+            </StoriesProvider>
           </PostDetailProvider>
         </CreatePostProvider>
       </AuthProvider>

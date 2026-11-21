@@ -5,6 +5,7 @@ import { profilePaths, profileSchemas } from '../docs/profile.js';
 import { userPaths, userSchemas } from '../docs/users.js';
 import { engagementPaths, engagementSchemas } from '../docs/engagement.js';
 import { commentPaths, commentSchemas } from '../docs/comments.js';
+import { storyPaths, storySchemas } from '../docs/stories.js';
 
 const options: swaggerJsdoc.Options = {
   definition: {
@@ -29,6 +30,7 @@ const options: swaggerJsdoc.Options = {
       ...userPaths,
       ...engagementPaths,
       ...commentPaths,
+      ...storyPaths,
     },
 
     components: {
@@ -38,6 +40,7 @@ const options: swaggerJsdoc.Options = {
         ...userSchemas,
         ...engagementSchemas,
         ...commentSchemas,
+        ...storySchemas,
       },
       securitySchemes: {
         bearerAuth: {
