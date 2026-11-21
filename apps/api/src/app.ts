@@ -27,6 +27,9 @@ import storyRoutes from './routes/storyRoutes.js';
 
 const app = express();
 
+const proxyHops = Number(process.env.TRUST_PROXY ?? 0);
+if (Number.isInteger(proxyHops) && proxyHops > 0) app.set('trust proxy', proxyHops);
+
 app.use(express.json());
 
 app.use(
