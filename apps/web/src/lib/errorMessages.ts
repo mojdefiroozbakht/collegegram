@@ -20,6 +20,10 @@ export const errorMessages: Record<string, string> = {
   BAD_UPLOAD: 'آپلود فایل با مشکل مواجه شد.',
   STORY_LIMIT: 'تعداد استوری‌های فعال به حداکثر رسیده است.',
   STORY_NOT_FOUND: 'استوری پیدا نشد.',
+  CONVERSATION_NOT_FOUND: 'گفت‌وگو پیدا نشد.',
+  MESSAGE_NOT_FOUND: 'پیام پیدا نشد.',
+  CANNOT_MESSAGE_SELF: 'نمی‌توانی به خودت پیام بدهی.',
+
 };
 
 export function messageFor(error: unknown): string {

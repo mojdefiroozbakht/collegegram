@@ -19,6 +19,9 @@ import { PostDetailProvider } from './context/PostDetailContext';
 import { StoriesProvider } from './context/StoriesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import NotificationsPage from './pages/NotificationsPage';
+import ChatPage from './pages/ChatPage';
+
+
 
 const guest = (page: ReactNode) => <GuestRoute>{page}</GuestRoute>;
 const protect = (page: ReactNode) => <ProtectedRoute>{page}</ProtectedRoute>;
@@ -45,6 +48,8 @@ export default function App() {
                   <Route path="/notifications" element={protect(<NotificationsPage />)} />
                   <Route path="/profile" element={protect(<OwnProfilePage />)} />
                   <Route path="/users/:username" element={protect(<UserProfilePage />)} />
+                  <Route path="/messages" element={protect(<ChatPage />)} />
+                  <Route path="/messages/:conversationId" element={protect(<ChatPage />)} />
                   <Route path="*" element={<Navigate to="/home" replace />} />
                 </Routes>
               </StoriesProvider>

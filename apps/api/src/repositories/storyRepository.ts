@@ -159,6 +159,21 @@ export async function recordView(viewerId: number, storyId: number): Promise<boo
   return true;
 }
 
+export async function findVisibleStories(
+  viewerId: number,
+  storyIds: number[],
+): Promise<{ id: number; ownerId: number; imageUrl: string }[]> {
+  assertId(viewerId, 'viewerId');
+  if (storyIds.length === 0) return [];
+  for (const id of storyIds) assertId(id, 'storyId');
+
+  return db
+    .select({ id: stories.id, ownerId: stories.userId, imageUrl: stories.imageUrl })
+    .from(stories)
+    .innerJoin(users, eq(users.id, stories.userId))
+    .where(and(inArray(stories.id, storyIds), visibleTo(viewerId)));
+}
+
 export async function countActiveStories(userId: number): Promise<number> {
   assertId(userId, 'userId');
   const [row] = await db

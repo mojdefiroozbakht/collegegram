@@ -35,6 +35,13 @@ export const notificationType = pgEnum("notification_type", [
 
 export const searchHistoryKind = pgEnum("search_history_kind", ["QUERY", "USER", "TAG"]);
 
+export const messageType = pgEnum("message_type", [
+  "TEXT",
+  "IMAGE",
+  "POST",
+  "STORY_REPLY",
+]);
+
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   email: text("email").notNull().unique(),
@@ -461,6 +468,92 @@ export const searchHistory = pgTable(
   ],
 );
 
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    // گفتگوی مستقیم: جفت همیشه به‌صورت (شناسه‌ی کوچک‌تر، بزرگ‌تر) ذخیره می‌شود تا هر دو نفر فقط یک ردیف داشته باشند.
+    userLowId: integer("user_low_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userHighId: integer("user_high_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // «همه‌ی پیام‌ها تا این شناسه خوانده شده‌اند» برای هر طرف. عمداً FK نیست (watermark است نه ارجاع)؛ ۰ یعنی هیچ‌کدام.
+    lowReadUpToId: integer("low_read_up_to_id").notNull().default(0),
+    highReadUpToId: integer("high_read_up_to_id").notNull().default(0),
+    // تا اولین پیام null است؛ گفتگوی بدون پیام در صندوق نمایش داده نمی‌شود.
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("conversations_pair_unique").on(t.userLowId, t.userHighId),
+    index("conversations_high_idx").on(t.userHighId),
+    check("conversations_ordered_pair", sql`${t.userLowId} < ${t.userHighId}`),
+    check(
+      "conversations_read_non_negative",
+      sql`${t.lowReadUpToId} >= 0 AND ${t.highReadUpToId} >= 0`,
+    ),
+  ],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    conversationId: integer("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: integer("sender_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: messageType("type").notNull().default("TEXT"),
+    body: text("body"),
+    imageUrl: text("image_url"),
+    // با حذف پست یا انقضای استوری، پیام می‌ماند و فقط ارجاع null می‌شود.
+    postId: integer("post_id").references(() => posts.id, {
+      onDelete: "set null",
+    }),
+    storyId: integer("story_id").references(() => stories.id, {
+      onDelete: "set null",
+    }),
+    replyToMessageId: integer("reply_to_message_id").references(
+      (): AnyPgColumn => messages.id,
+      { onDelete: "set null" },
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("messages_conversation_idx").on(t.conversationId, t.id),
+    index("messages_post_idx")
+      .on(t.postId)
+      .where(sql`${t.postId} IS NOT NULL`),
+    index("messages_story_idx")
+      .on(t.storyId)
+      .where(sql`${t.storyId} IS NOT NULL`),
+    index("messages_reply_to_idx")
+      .on(t.replyToMessageId)
+      .where(sql`${t.replyToMessageId} IS NOT NULL`),
+    check(
+      "messages_body_length",
+      sql`${t.body} IS NULL OR char_length(${t.body}) BETWEEN 1 AND 2000`,
+    ),
+    check(
+      "messages_content_shape",
+      sql`(
+        (${t.type} = 'TEXT' AND ${t.body} IS NOT NULL AND ${t.imageUrl} IS NULL AND ${t.postId} IS NULL AND ${t.storyId} IS NULL)
+        OR (${t.type} = 'IMAGE' AND ${t.imageUrl} IS NOT NULL AND ${t.postId} IS NULL AND ${t.storyId} IS NULL)
+        OR (${t.type} = 'POST' AND ${t.imageUrl} IS NULL AND ${t.storyId} IS NULL)
+        OR (${t.type} = 'STORY_REPLY' AND ${t.body} IS NOT NULL AND ${t.imageUrl} IS NULL AND ${t.postId} IS NULL)
+      )`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
@@ -515,3 +608,11 @@ export type NewStory = typeof stories.$inferInsert;
 
 export type StoryView = typeof storyViews.$inferSelect;
 export type NewStoryView = typeof storyViews.$inferInsert;
+
+export type Conversation = typeof conversations.$inferSelect;
+export type NewConversation = typeof conversations.$inferInsert;
+
+export type Message = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;
+
+export type MessageType = (typeof messageType.enumValues)[number];

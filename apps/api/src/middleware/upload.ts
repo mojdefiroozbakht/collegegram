@@ -69,6 +69,20 @@ export const storyUpload = withUploadErrors(
   'برای هر استوری فقط یک عکس',
 );
 
+export const CHAT_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+// همین middleware روی مسیر ارسال پیام هم می‌نشیند؛ multer درخواست‌های غیر multipart (JSON) را بدون دست‌زدن رد می‌کند.
+export const chatImageUpload = withUploadErrors(
+  multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: CHAT_IMAGE_MAX_BYTES, files: 1, fields: 6, fieldSize: 10_000 },
+    fileFilter: imagesOnly,
+  }).single('media'),
+  'media',
+  'عکس پیام حداکثر ۱۰ مگابایت باشد.',
+  'در هر پیام فقط یک عکس می‌توانی بفرستی.',
+);
+
 export const avatarUpload = withUploadErrors(
   multer({
     storage: multer.memoryStorage(),

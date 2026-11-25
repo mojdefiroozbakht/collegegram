@@ -24,7 +24,7 @@ const navItems: NavItem[] = [
   { label: "خانه", icon: House, to: "/home" },
   { label: "جست‌وجو", icon: Search },
   { label: "کاوش", icon: Compass, to: "/explore" },
-  { label: "پیام‌ها", icon: MessageCircle },
+  { label: "پیام‌ها", icon: MessageCircle, to: "/messages" },
   { label: "اعلان‌ها", icon: Bell, to: "/notifications" },
   { label: "پروفایل", icon: User, to: "/profile" },
 ];
@@ -233,9 +233,15 @@ function MobileDock() {
           <Plus size={22} strokeWidth={2} />
         </button>
       </span>
-      <button type="button" aria-label="پیام‌ها" className={tab(false)}>
+      <Link
+        to="/messages"
+        aria-label="پیام‌ها"
+        aria-current={isActive("/messages") ? "page" : undefined}
+        className={tab(isActive("/messages"))}
+      >
         <MessageCircle size={23} strokeWidth={1.75} />
-      </button>
+      </Link>
+
       <Link
         to="/profile"
         aria-label="پروفایل"
@@ -248,7 +254,15 @@ function MobileDock() {
   );
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({
+  children,
+  variant = "default",
+  hideMobileDock = false,
+}: {
+  children: ReactNode;
+  variant?: "default" | "chat";
+  hideMobileDock?: boolean;
+}) {
   const { pathname } = useLocation();
   const { refreshUnread } = useNotificationsBadge();
 
@@ -256,14 +270,21 @@ export default function AppShell({ children }: { children: ReactNode }) {
     void refreshUnread();
   }, [pathname, refreshUnread]);
 
+  const isChat = variant === "chat";
+
   return (
     <div className="min-h-screen bg-surface">
-      <MobileTopBar />
+      {!isChat && <MobileTopBar />}
       <NavRail />
-      <main className="px-[16px] pt-[16px] pb-[96px] lg:pt-[56px] lg:pr-[292px] lg:pb-[40px] xl:pr-[16px]">
-        <div className="mx-auto w-full max-w-[696px]">{children}</div>
-      </main>
-      <MobileDock />
+      {isChat ? (
+        <main className="lg:py-[16px] lg:pr-[292px] lg:pl-[48px]">{children}</main>
+      ) : (
+        <main className="px-[16px] pt-[16px] pb-[96px] lg:pt-[56px] lg:pr-[292px] lg:pb-[40px] xl:pr-[16px]">
+          <div className="mx-auto w-full max-w-[696px]">{children}</div>
+        </main>
+      )}
+      {!hideMobileDock && <MobileDock />}
     </div>
   );
 }
+

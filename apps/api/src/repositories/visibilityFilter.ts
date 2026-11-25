@@ -1,4 +1,4 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, or, sql, type SQL } from 'drizzle-orm';
 import { blocks, closeFriends, follows, posts, users } from '../db/schema.js';
 
 /**
@@ -22,8 +22,23 @@ import { blocks, closeFriends, follows, posts, users } from '../db/schema.js';
  * زیرکوئری‌ها با نام جدول کامل بیایند.
  */
 export function visiblePostsFilter(viewerId: number): SQL {
-  const filter = and(
-    sql`${posts.userId} <> ${viewerId}`,
+  const filter = and(sql`${posts.userId} <> ${viewerId}`, ...accessRules(viewerId));
+
+  return filter!;
+}
+
+/**
+ * مثل visiblePostsFilter، اما پست‌های خودِ کاربر را هم شامل می‌شود
+ * (برای کارت پستِ داخل چت که فرستنده ممکن است خودم باشم).
+ */
+export function viewablePostsFilter(viewerId: number): SQL {
+  const filter = or(eq(posts.userId, viewerId), and(...accessRules(viewerId)));
+
+  return filter!;
+}
+
+function accessRules(viewerId: number): SQL[] {
+  return [
     eq(users.status, 'ACTIVE'),
     sql`not exists (
       select 1 from ${blocks}
@@ -41,7 +56,5 @@ export function visiblePostsFilter(viewerId: number): SQL {
       where ${closeFriends.userId} = ${posts.userId}
         and ${closeFriends.friendId} = ${viewerId}
     ))`,
-  );
-
-  return filter!;
+  ];
 }
