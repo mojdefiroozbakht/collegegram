@@ -48,14 +48,17 @@ web-check:
 
 deploy-production:
   stage: deploy
-  image: alpine:3.22
+
+  image:
+    name: alpine/git:latest
+    entrypoint: [""]
 
   needs:
     - api-check
     - web-check
 
   before_script:
-    - apk add --no-cache openssh-client
+    - command -v ssh
     - test -f "$SSH_PRIVATE_KEY"
     - test -f "$SSH_KNOWN_HOSTS"
     - chmod 400 "$SSH_PRIVATE_KEY"
