@@ -1,5 +1,6 @@
 stages:
   - test
+  - deploy
 
 api-check:
   stage: test
@@ -44,3 +45,32 @@ web-check:
   script:
     - npm run lint
     - npm run build
+
+deploy-production:
+  stage: deploy
+  image: alpine:3.22
+
+  needs:
+    - api-check
+    - web-check
+
+  before_script:
+    - apk add --no-cache openssh-client
+    - test -f "$SSH_PRIVATE_KEY"
+    - test -f "$SSH_KNOWN_HOSTS"
+    - chmod 400 "$SSH_PRIVATE_KEY"
+
+  script:
+    - >
+      ssh
+      -i "$SSH_PRIVATE_KEY"
+      -o StrictHostKeyChecking=yes
+      -o UserKnownHostsFile="$SSH_KNOWN_HOSTS"
+      "$DEPLOY_USER@$DEPLOY_HOST"
+      "cd '$DEPLOY_PATH' &&
+      git fetch origin &&
+      git pull --ff-only origin main &&
+      bash scripts/deploy.sh"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
