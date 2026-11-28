@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import {
   Bell,
@@ -16,18 +16,16 @@ import { useAuth } from "../../context/auth";
 import { safeImageSrc } from "../../lib/posts";
 import logo from "../../assets/logo.png";
 import { useCreatePost } from "../../context/createPost";
-
-import { useState } from "react";
-import { FollowRequestsDialog } from "../notifications/FollowRequestsDialog";
+import { useNotificationsBadge } from "../../context/notifications";
 
 type NavItem = { label: string; icon: LucideIcon; to?: string };
 
 const navItems: NavItem[] = [
   { label: "خانه", icon: House, to: "/home" },
-  { label: "جست‌وجو", icon: Search },
-  { label: "کاوش", icon: Compass },
-  { label: "پیام‌ها", icon: MessageCircle },
-  { label: "اعلان‌ها", icon: Bell },
+  { label: "جست‌وجو", icon: Search, to: "/search"  },
+  { label: "کاوش", icon: Compass, to: "/explore" },
+  { label: "پیام‌ها", icon: MessageCircle, to: "/messages" },
+  { label: "اعلان‌ها", icon: Bell, to: "/notifications" },
   { label: "پروفایل", icon: User, to: "/profile" },
 ];
 
@@ -67,22 +65,22 @@ function UserAvatar({
 }
 
 function NavRail() {
-  const [requestsOpen, setRequestsOpen] = useState(false);
   const { user, logout } = useAuth();
   const { openCreate } = useCreatePost();
+  const { unreadCount } = useNotificationsBadge();
   const isActive = useIsActive();
 
   return (
     <aside
-      className={`fixed top-1/2 right-[24px] z-30 hidden h-[730px] max-h-[calc(100vh-48px)] w-[244px] -translate-y-1/2 flex-col rounded-[32px] p-[12px] shadow-[0_18px_56px_rgba(45,28,18,0.16)] lg:flex ${glass}`}
+      className={`fixed top-1/2 right-[24px] z-30 hidden h-[730px] max-h-[calc(100vh-48px)] w-[244px] -translate-y-1/2 flex-col gap-[4px] rounded-[32px] border border-[#FFFFFFB2] bg-white/60 p-[13px] shadow-[0_16px_40px_0_rgba(20,20,26,0.07)] backdrop-blur-[32px] lg:flex`}
     >
-      <div className="flex h-[52px] items-center gap-[10px] px-[16px]">
+      <div className="flex h-[52px] items-center gap-[10px] px-[16px] py-[12px]">
         <img src={logo} alt="" className="h-[22px] w-[36px] object-cover" />
         <span className="text-brand font-extrabold text-ink">کالج‌گرام</span>
       </div>
-      <hr className="my-[4px] border-outline-variant" />
+      <hr className="border-outline-variant" />
 
-      <nav aria-label="منوی اصلی" className="mt-[12px] flex flex-col gap-[4px]">
+      <nav aria-label="منوی اصلی" className="flex flex-col gap-[4px]">
         {navItems.map(({ label, icon: Icon, to }) => {
           const active = isActive(to);
           const classes = `flex h-[52px] items-center gap-[14px] rounded-full px-[16px] text-[14px] leading-[20px] font-semibold transition-colors ${
@@ -98,6 +96,11 @@ function NavRail() {
                 className={active ? "text-primary" : ""}
               />
               {label}
+              {label === "اعلان‌ها" && unreadCount > 0 && (
+                <span className="ms-auto flex min-w-[20px] items-center justify-center rounded-full bg-primary px-[6px] text-[11px] leading-[18px] font-bold text-on-primary">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </>
           );
 
@@ -114,11 +117,6 @@ function NavRail() {
             <button
               key={label}
               type="button"
-              onClick={() => {
-                if (label === "اعلان‌ها") {
-                  setRequestsOpen(true);
-                }
-              }}
               className={`${classes} cursor-pointer`}
             >
               {content}
@@ -128,9 +126,9 @@ function NavRail() {
       </nav>
 
       <div className="flex-1" />
-      <hr className="my-[4px] border-outline-variant" />
+      <hr className="border-outline-variant" />
 
-      <div className="flex h-[48px] items-center gap-[12px] px-[16px]">
+      <div className="flex h-[48px] items-center gap-[10px] px-[8px] py-[6px]">
         <UserAvatar size={36} className="border-2 border-outline" />
         <Link
           to="/profile"
@@ -161,21 +159,17 @@ function NavRail() {
       <button
         type="button"
         onClick={openCreate}
-        className="mt-[4px] flex h-[46px] cursor-pointer items-center justify-center gap-[8px] rounded-full bg-primary text-[14px] leading-[20px] font-bold text-on-primary transition-opacity hover:opacity-90"
+        className="flex h-[46px] cursor-pointer items-center justify-center gap-[8px] rounded-full bg-primary text-[14px] leading-[20px] font-bold text-on-primary transition-opacity hover:opacity-90"
       >
         <Plus size={18} strokeWidth={2} />
         ساخت
       </button>
-      <FollowRequestsDialog
-        open={requestsOpen}
-        onOpenChange={setRequestsOpen}
-      />
     </aside>
   );
 }
 
 function MobileTopBar() {
-  const [requestsOpen, setRequestsOpen] = useState(false);
+  const { unreadCount } = useNotificationsBadge();
 
   return (
     <header className="sticky top-0 z-30 flex h-[56px] items-center justify-between border-b border-outline-variant bg-surface/95 px-[16px] backdrop-blur-[12px] lg:hidden">
@@ -183,18 +177,18 @@ function MobileTopBar() {
         <img src={logo} alt="" className="h-[22px] w-[36px] object-cover" />
         <span className="text-brand font-extrabold text-ink">کالج‌گرام</span>
       </Link>
-      <button
-        type="button"
+      <Link
+        to="/notifications"
         aria-label="اعلان‌ها"
-        className="flex size-[40px] cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-container/60"
-        onClick={() => setRequestsOpen(true)}
+        className="relative flex size-[40px] cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface-container/60"
       >
         <Bell size={22} strokeWidth={1.75} />
-      </button>
-      <FollowRequestsDialog
-        open={requestsOpen}
-        onOpenChange={setRequestsOpen}
-      />
+        {unreadCount > 0 && (
+          <span className="absolute top-[2px] right-[2px] flex min-w-[16px] items-center justify-center rounded-full bg-primary px-[4px] text-[10px] leading-[15px] font-bold text-on-primary">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </Link>
     </header>
   );
 }
@@ -221,9 +215,14 @@ function MobileDock() {
       >
         <House size={23} strokeWidth={1.75} />
       </Link>
-      <button type="button" aria-label="کاوش" className={tab(false)}>
+      <Link
+        to="/explore"
+        aria-label="کاوش"
+        aria-current={isActive("/explore") ? "page" : undefined}
+        className={tab(isActive("/explore"))}
+      >
         <Compass size={23} strokeWidth={1.75} />
-      </button>
+      </Link>
       <span className="flex flex-1 justify-center">
         <button
           type="button"
@@ -234,9 +233,15 @@ function MobileDock() {
           <Plus size={22} strokeWidth={2} />
         </button>
       </span>
-      <button type="button" aria-label="پیام‌ها" className={tab(false)}>
+      <Link
+        to="/messages"
+        aria-label="پیام‌ها"
+        aria-current={isActive("/messages") ? "page" : undefined}
+        className={tab(isActive("/messages"))}
+      >
         <MessageCircle size={23} strokeWidth={1.75} />
-      </button>
+      </Link>
+
       <Link
         to="/profile"
         aria-label="پروفایل"
@@ -249,15 +254,37 @@ function MobileDock() {
   );
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
+export default function AppShell({
+  children,
+  variant = "default",
+  hideMobileDock = false,
+}: {
+  children: ReactNode;
+  variant?: "default" | "chat";
+  hideMobileDock?: boolean;
+}) {
+  const { pathname } = useLocation();
+  const { refreshUnread } = useNotificationsBadge();
+
+  useEffect(() => {
+    void refreshUnread();
+  }, [pathname, refreshUnread]);
+
+  const isChat = variant === "chat";
+
   return (
     <div className="min-h-screen bg-surface">
-      <MobileTopBar />
+      {!isChat && <MobileTopBar />}
       <NavRail />
-      <main className="px-[16px] pt-[16px] pb-[96px] lg:pt-[56px] lg:pr-[292px] lg:pb-[40px] xl:pr-[16px]">
-        <div className="mx-auto w-full max-w-[696px]">{children}</div>
-      </main>
-      <MobileDock />
+      {isChat ? (
+        <main className="lg:py-[16px] lg:pr-[292px] lg:pl-[48px]">{children}</main>
+      ) : (
+        <main className="px-[16px] pt-[16px] pb-[96px] lg:pt-[56px] lg:pr-[292px] lg:pb-[40px] xl:pr-[16px]">
+          <div className="mx-auto w-full max-w-[696px]">{children}</div>
+        </main>
+      )}
+      {!hideMobileDock && <MobileDock />}
     </div>
   );
 }
+

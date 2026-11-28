@@ -90,6 +90,7 @@ describe('POST /api/auth/register', () => {
       avatarUrl: null,
       bio: null,
       website: null,
+      isPrivate: false,
     });
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
   });
@@ -257,6 +258,7 @@ describe('POST /api/auth/verify-email', () => {
       avatarUrl: null,
       bio: null,
       website: null,
+      isPrivate: false,
     });
     const [row] = await findRows(u.email);
     expect(row?.status).toBe('ACTIVE');

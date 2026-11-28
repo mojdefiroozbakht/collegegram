@@ -7,9 +7,10 @@ import { useToast } from "../ui/Toast";
 interface FollowRequestsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onChanged?: () => void;
 }
 
-export function FollowRequestsDialog({ open, onOpenChange }: FollowRequestsDialogProps) {
+export function FollowRequestsDialog({ open, onOpenChange, onChanged }: FollowRequestsDialogProps) {
   const { items, loading, error, busyIds, accept, reject } = useFollowRequests(open);
   const { showToast } = useToast();
 
@@ -17,6 +18,7 @@ export function FollowRequestsDialog({ open, onOpenChange }: FollowRequestsDialo
     try {
       await action(userId);
       showToast(successMessage);
+      onChanged?.();
     } catch {
       showToast("انجام نشد. دوباره تلاش کن.");
     }

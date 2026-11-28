@@ -383,7 +383,7 @@ export function SizePanel({
     );
 }
 
-function Switch({
+export function Switch({
     title,
     description,
     checked,

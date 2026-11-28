@@ -13,8 +13,10 @@ import { Check } from "lucide-react";
 const VISIBLE_MS = 3000;
 const EXIT_MS = 200;
 
+export type ToastAction = { label: string; onClick: () => void };
+
 interface ToastContextValue {
-  showToast: (message: string) => void;
+  showToast: (message: string, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -22,6 +24,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
+  const [action, setAction] = useState<ToastAction | null>(null);
   const timers = useRef<number[]>([]);
 
   const clearTimers = () => {
@@ -29,9 +32,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     timers.current = [];
   };
 
-  const showToast = useCallback((text: string) => {
+  const showToast = useCallback((text: string, nextAction?: ToastAction) => {
     clearTimers();
     setMessage(text);
+    setAction(nextAction ?? null);
     setVisible(false);
 
     timers.current.push(
@@ -62,6 +66,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Check size={18} strokeWidth={1.75} aria-hidden="true" />
               <span>{message}</span>
+              {action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearTimers();
+                    setVisible(false);
+                    setMessage(null);
+                    action.onClick();
+                  }}
+                  className="pointer-events-auto cursor-pointer font-bold text-show-accent"
+                >
+                  {action.label}
+                </button>
+              )}
             </div>
           </div>,
           document.body,

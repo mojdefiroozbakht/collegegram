@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import PostTile from '../ui/PostTile';
+import { usePostDetail } from '../../context/postDetail';
 import { fetchUserPosts, type PostTileData } from '../../lib/users';
 
 export default function UserPosts({ username }: { username: string }) {
+  const { openPost } = usePostDetail();
   const [posts, setPosts] = useState<PostTileData[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -59,7 +61,7 @@ export default function UserPosts({ username }: { username: string }) {
     <>
       <div className="-mx-[16px] grid grid-cols-3 gap-[3px] md:mx-0 md:gap-[9px]">
         {posts.map((post) => (
-          <PostTile key={post.id} post={post} />
+          <PostTile key={post.id} post={post} onOpen={() => openPost(post.id)} />
         ))}
       </div>
       {hasMore && (

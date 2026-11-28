@@ -79,3 +79,12 @@ export const feedQuerySchema = z.object({
 });
 
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
+
+export const publicIdParamsSchema = z.object({
+  publicId: z
+    .string()
+    .length(21, { message: 'شناسه پست نامعتبر است.' })
+    .regex(/^[A-Za-z0-9_-]+$/, { message: 'شناسه پست نامعتبر است.' }),
+});
+
+export type PublicIdParams = z.infer<typeof publicIdParamsSchema>;

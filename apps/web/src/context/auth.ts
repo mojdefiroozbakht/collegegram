@@ -19,6 +19,7 @@ export type AuthContextValue = {
   login: (token: string, user: User) => void;
   logout: () => Promise<void>;
   updateUser: (user: User) => void;
+  isPrivate: boolean;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

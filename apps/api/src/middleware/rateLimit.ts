@@ -40,3 +40,15 @@ export const feedLimiter = rateLimit({
     keyGenerator: (_req, res) => `feed:${String(res.locals.userId)}`,
     handler: tooMany,
   });
+
+// باید بعد از requireAuth بیاید تا res.locals.userId مقدار داشته باشد.
+export const perUserLimiter = (name: string, limit: number, windowMs: number) =>
+  rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (_req, res) => `${name}:${String(res.locals.userId)}`,
+    handler: tooMany,
+    skip: skipInTests,
+  });

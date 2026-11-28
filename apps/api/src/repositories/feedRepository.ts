@@ -7,6 +7,7 @@ const INT4_MAX = 2_147_483_647;
 
 export type FeedRow = {
     id: number;
+    publicId: string;
     caption: string | null;
     closeFriendsOnly: boolean;
     commentsDisabled: boolean;
@@ -46,6 +47,7 @@ export async function findFeedPosts(
     const rows = await db
         .select({
         id: posts.id,
+        publicId: posts.publicId,
         caption: posts.caption,
         closeFriendsOnly: posts.closeFriendsOnly,
         commentsDisabled: posts.commentsDisabled,
@@ -104,6 +106,7 @@ export async function findFeedPosts(
 
     return rows.map((row) => ({
         id: row.id,
+        publicId: row.publicId,
         caption: row.caption,
         closeFriendsOnly: row.closeFriendsOnly,
         commentsDisabled: row.commentsDisabled,

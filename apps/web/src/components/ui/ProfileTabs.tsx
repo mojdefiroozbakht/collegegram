@@ -10,7 +10,7 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]['id'];
 
-export default function ProfileTabs({ postsPanel }: { postsPanel?: ReactNode }) {
+export default function ProfileTabs({ postsPanel, savedPanel }: { postsPanel?: ReactNode; savedPanel?: ReactNode }) {
   const [activeTab, setActiveTab] = useState<TabId>('posts');
   const baseId = useId();
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
@@ -64,7 +64,11 @@ export default function ProfileTabs({ postsPanel }: { postsPanel?: ReactNode }) 
           hidden={activeTab !== id}
           className="pt-[16px] sm:pt-[20px]"
         >
-          {id === 'posts' ? postsPanel : activeTab === id && <TabPlaceholder tab={id} />}
+          {id === 'posts'
+            ? postsPanel
+            : id === 'saved' && savedPanel
+              ? activeTab === id && savedPanel
+              : activeTab === id && <TabPlaceholder tab={id} />}
         </div>
       ))}
     </>

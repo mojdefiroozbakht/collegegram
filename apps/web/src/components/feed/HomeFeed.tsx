@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Bookmark, ChevronLeft, ChevronRight, Ellipsis, Heart, MessageCircle, Send, Star, UserRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Ellipsis, Star, UserRound } from 'lucide-react';
 import { useCreatePost } from '../../context/createPost';
+import { usePostDetail } from '../../context/postDetail';
+import PostActions from '../post/PostActions';
+import PostMenu from '../post/PostMenu';
+import { postPath, type Engagement } from '../../lib/postDetail';
+import { usePostEvents } from '../../lib/postEvents';
 import { messageFor } from '../../lib/errorMessages';
 import { clamp, faNumber } from '../../lib/createPost';
 import { safeImageSrc } from '../../lib/posts';
@@ -9,7 +14,6 @@ import {
   DEFAULT_ASPECT,
   authorName,
   clampAspect,
-  engagementOf,
   fullDate,
   timeAgo,
   useFeed,
@@ -18,9 +22,6 @@ import {
 } from '../../lib/feed';
 
 const CAPTION_PREVIEW = 140;
-
-const iconButton =
-  'inline-flex cursor-pointer items-center gap-[6px] text-ink transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-40';
 
 function Avatar({ url, size }: { url: string | null; size: number }) {
   const src = safeImageSrc(url);
@@ -168,11 +169,38 @@ function Caption({ name, text, tags }: { name: string; text: string; tags: strin
   );
 }
 
-function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
+function PostCard({ post: base, priority }: { post: FeedPost; priority: boolean }) {
+  const [override, setOverride] = useState<Partial<FeedPost>>({});
+  const [removed, setRemoved] = useState(false);
+  usePostEvents((event) => {
+    if (event.type === 'deleted' && event.postId === base.id) setRemoved(true);
+    if (event.type === 'updated' && event.post.id === base.id) {
+      const { caption, tags, closeFriendsOnly, commentsDisabled } = event.post;
+      setOverride({ caption, tags, closeFriendsOnly, commentsDisabled });
+    }
+  });
+  const post: FeedPost = { ...base, ...override };
   const name = authorName(post.author);
-  const base = engagementOf(post.id);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const { openPost } = usePostDetail();
+  const [engagement, setEngagement] = useState<Engagement>({
+    likesCount: post.likesCount,
+    commentsCount: post.commentsCount,
+    viewerHasLiked: post.viewerHasLiked,
+    viewerHasSaved: post.viewerHasSaved,
+  });
+
+  function openComments() {
+    openPost(post.id, (next) =>
+      setEngagement({
+        likesCount: next.likesCount,
+        commentsCount: next.commentsCount,
+        viewerHasLiked: next.viewerHasLiked,
+        viewerHasSaved: next.viewerHasSaved,
+      }),
+    );
+  }
+
+  if (removed) return null;
 
   return (
     <article aria-label={`پست ${name}`} className="flex flex-col gap-[10px] border-b border-outline-variant pb-[16px]">
@@ -199,58 +227,40 @@ function PostCard({ post, priority }: { post: FeedPost; priority: boolean }) {
           </time>
         </div>
         <div className="flex-1" />
-        <button
-          type="button"
-          aria-label="گزینه‌های بیشتر"
-          className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-subtle"
-        >
-          <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        {post.isMine ? (
+          <PostMenu postId={post.id} publicId={post.publicId} />
+        ) : (
+          <button
+            type="button"
+            aria-label="گزینه‌های بیشتر"
+            className="flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-subtle"
+          >
+            <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
       </header>
 
       <Carousel media={post.media} name={name} priority={priority} />
 
-      <div className="flex items-center gap-[16px] pt-[2px]">
-        <button
-          type="button"
-          onClick={() => setLiked((v) => !v)}
-          aria-pressed={liked}
-          aria-label={liked ? 'برداشتن پسند' : 'پسندیدن'}
-          className={iconButton}
-        >
-          <Heart size={22} strokeWidth={1.75} className={liked ? 'fill-primary text-primary' : ''} aria-hidden="true" />
-          <span className="text-[13px]">{faNumber(base.likes + (liked ? 1 : 0))}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={post.commentsDisabled}
-          title={post.commentsDisabled ? 'دیدگاه‌ها بسته است' : undefined}
-          aria-label="دیدگاه‌ها"
-          className={iconButton}
-        >
-          <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-[13px]">{faNumber(base.comments)}</span>
-        </button>
-
-        <button type="button" aria-label="اشتراک‌گذاری" className={iconButton}>
-          <Send size={21} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-
-        <div className="flex-1" />
-
-        <button
-          type="button"
-          onClick={() => setSaved((v) => !v)}
-          aria-pressed={saved}
-          aria-label={saved ? 'برداشتن از ذخیره‌شده‌ها' : 'ذخیره'}
-          className={iconButton}
-        >
-          <Bookmark size={22} strokeWidth={1.75} className={saved ? 'fill-primary text-primary' : ''} aria-hidden="true" />
-        </button>
-      </div>
+      <PostActions
+        postId={post.id}
+        engagement={engagement}
+        commentsDisabled={post.commentsDisabled}
+        onChange={(patch) => setEngagement((current) => ({ ...current, ...patch }))}
+        onComment={openComments}
+        shareUrl={
+          post.publicId ? postPath(post.publicId) : post.isMine ? '/profile' : `/users/${post.author.username}`
+        }
+        className="pt-[2px]"
+      />
 
       {(post.caption || post.tags.length > 0) && <Caption name={name} text={post.caption ?? ''} tags={post.tags} />}
+
+      {engagement.commentsCount > 0 && (
+        <button type="button" onClick={openComments} className="w-fit cursor-pointer text-[13px] text-muted">
+          دیدن هر {faNumber(engagement.commentsCount)} دیدگاه
+        </button>
+      )}
     </article>
   );
 }

@@ -1,0 +1,46 @@
+stages:
+  - test
+
+api-check:
+  stage: test
+  image: node:22-bookworm-slim
+
+  services:
+    - name: postgres:16
+      alias: postgres
+
+  variables:
+    POSTGRES_DB: collegegram_test
+    POSTGRES_USER: collegegram
+    POSTGRES_PASSWORD: ci_test_password
+    DATABASE_URL: "postgresql://collegegram:ci_test_password@postgres:5432/collegegram_test"
+    JWT_SECRET: "ci-test-jwt-secret"
+    OTP_SECRET: "ci-test-otp-secret"
+    NODE_ENV: test
+    SMTP_HOST: localhost
+    SMTP_PORT: "1025"
+    SMTP_SECURE: "false"
+    SMTP_FROM: "test@example.com"
+    SMTP_USER: "test"
+    SMTP_PASS: "test"
+
+  before_script:
+    - cd apps/api
+    - npm ci
+
+  script:
+    - npm run db:migrate
+    - npm run typecheck
+    - npm test
+
+web-check:
+  stage: test
+  image: node:22-bookworm-slim
+
+  before_script:
+    - cd apps/web
+    - npm ci
+
+  script:
+    - npm run lint
+    - npm run build

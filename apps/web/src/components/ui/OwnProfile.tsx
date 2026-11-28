@@ -21,6 +21,7 @@ type OwnProfileProps = {
   onSettings?: () => void;
   onShare?: () => void;
   postsPanel?: ReactNode;
+  savedPanel?: ReactNode;
   onOpenList?: (kind: FollowListKind) => void;
 };
 
@@ -37,6 +38,7 @@ export default function OwnProfile({
   onSettings,
   onShare,
   postsPanel,
+  savedPanel,
   onOpenList,
 }: OwnProfileProps) {
   const numberFormat = new Intl.NumberFormat("fa-IR");
@@ -154,7 +156,7 @@ export default function OwnProfile({
 
       {/* Profile tabs */}
       <div className="mt-6">
-        <ProfileTabs postsPanel={postsPanel} />
+        <ProfileTabs postsPanel={postsPanel} savedPanel={savedPanel} />
       </div>
     </section>
   );

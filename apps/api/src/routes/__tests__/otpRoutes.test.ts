@@ -138,6 +138,7 @@ describe('POST /api/auth/otp/verify', () => {
       avatarUrl: null,
       bio: null,
       website: null,
+      isPrivate: false,
     });
   });
 

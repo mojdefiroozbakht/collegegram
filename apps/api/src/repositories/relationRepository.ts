@@ -1,4 +1,4 @@
-import { eq, sql, exists, or, and } from "drizzle-orm";
+import { eq, sql, exists, or, and, type SQLWrapper } from "drizzle-orm";
 import { db, type DbOrTx } from "../db/index.js";
 import { blocks, closeFriends, follows, users } from "../db/schema.js";
 
@@ -18,23 +18,7 @@ export async function getViewerRelation(
     .select({
       ownerIsPrivate: users.isPrivate,
 
-      isBlocked: sql<boolean>`${exists(
-        executor
-          .select()
-          .from(blocks)
-          .where(
-            or(
-              and(
-                eq(blocks.blockerId, ownerId),
-                eq(blocks.blockedId, viewerId),
-              ),
-              and(
-                eq(blocks.blockerId, viewerId),
-                eq(blocks.blockedId, ownerId),
-              ),
-            ),
-          ),
-      )}`,
+      isBlocked: sql<boolean>`${blockedBetweenCondition(ownerId, viewerId)}`,
 
       isAcceptedFollower: sql<boolean>`${exists(
         executor
@@ -74,4 +58,22 @@ export async function isBlockedBetween(
   exec: DbOrTx = db,
 ): Promise<boolean> {
   return (await getViewerRelation(userId1, userId2, exec))?.isBlocked ?? false;
+}
+
+export function blockedBetweenCondition(
+  userId1: number | SQLWrapper,
+  userId2: number | SQLWrapper,
+  executor: DbOrTx = db,
+) {
+  return exists(
+    executor
+      .select()
+      .from(blocks)
+      .where(
+        or(
+          and(eq(blocks.blockerId, userId1), eq(blocks.blockedId, userId2)),
+          and(eq(blocks.blockerId, userId2), eq(blocks.blockedId, userId1)),
+        ),
+      ),
+  );
 }

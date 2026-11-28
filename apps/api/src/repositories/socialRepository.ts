@@ -116,3 +116,28 @@ export async function findFollowStatuses(
   }
   return result;
 }
+
+export async function findCloseFriendStatuses(
+  ownerId: number,
+  userIds: number[],
+): Promise<Map<number, boolean>> {
+  if (userIds.length === 0) return new Map();
+
+  const rows = await db
+    .select({ friendId: closeFriends.friendId })
+    .from(closeFriends)
+    .where(
+      and(
+        eq(closeFriends.userId, ownerId),
+        inArray(closeFriends.friendId, userIds),
+      ),
+    );
+
+  const result = new Map<number, boolean>();
+
+  for (const row of rows) {
+    result.set(row.friendId, true);
+  }
+
+  return result;
+}

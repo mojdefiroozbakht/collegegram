@@ -89,7 +89,6 @@ export function EditProfileForm({
   }, [selectedAvatar]);
 
   async function onSubmit(values: EditProfileFormValues) {
-    console.log("onSubmit executed!", values);
 
     if (!user) return;
 
@@ -126,9 +125,7 @@ export function EditProfileForm({
   const { showToast } = useToast();
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit, (errors) =>
-        console.log("Form validation errors:", errors),
-      )}
+      onSubmit={form.handleSubmit(onSubmit)}
       className="flex min-h-0 flex-1 flex-col"
     >
       {/* اسکرول */}

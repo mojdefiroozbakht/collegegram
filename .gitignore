@@ -6,3 +6,7 @@ dist/
 !.env.example
 # Uploaded user files
 apps/api/uploads/
+backups/
+
+collegegram-images.tar
+collegegram-images.tar.gz

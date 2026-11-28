@@ -1,7 +1,7 @@
 
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { db, type DbOrTx } from '../db/index.js';
-import { tags, type Tag } from '../db/schema.js';
+import { postTags, tags, type Tag } from '../db/schema.js';
 
 function normalizeTagName(name: string): string {
   return name
@@ -42,4 +42,14 @@ export async function ensureTagsExist(names: readonly string[],exec: DbOrTx = db
   return uniqueNames
     .map((name) => tagsByName.get(name))
     .filter((tag): tag is Tag => tag !== undefined);
+}
+export async function deleteUnusedTags(tagIds: readonly number[], exec: DbOrTx = db): Promise<void> {
+  if (tagIds.length === 0) return;
+
+  await exec.delete(tags).where(
+    and(
+      inArray(tags.id, [...tagIds]),
+      notExists(exec.select({ one: sql`1` }).from(postTags).where(eq(postTags.tagId, tags.id))),
+    ),
+  );
 }
