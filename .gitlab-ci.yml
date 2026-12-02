@@ -1,5 +1,6 @@
 stages:
   - test
+  - deploy
 
 api-check:
   stage: test
@@ -44,3 +45,35 @@ web-check:
   script:
     - npm run lint
     - npm run build
+
+deploy-production:
+  stage: deploy
+
+  image:
+    name: alpine/git:latest
+    entrypoint: [""]
+
+  needs:
+    - api-check
+    - web-check
+
+  before_script:
+    - command -v ssh
+    - test -f "$SSH_PRIVATE_KEY"
+    - test -f "$SSH_KNOWN_HOSTS"
+    - chmod 400 "$SSH_PRIVATE_KEY"
+
+  script:
+    - >
+      ssh
+      -i "$SSH_PRIVATE_KEY"
+      -o StrictHostKeyChecking=yes
+      -o UserKnownHostsFile="$SSH_KNOWN_HOSTS"
+      "$DEPLOY_USER@$DEPLOY_HOST"
+      "cd '$DEPLOY_PATH' &&
+      git fetch origin &&
+      git pull --ff-only origin main &&
+      bash scripts/deploy.sh"
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
