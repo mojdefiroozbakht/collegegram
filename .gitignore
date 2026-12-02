@@ -10,3 +10,6 @@ backups/
 
 collegegram-images.tar
 collegegram-images.tar.gz
+
+# macOS
+.DS_Store
