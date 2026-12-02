@@ -6,6 +6,8 @@ import {
   countUnreadInConversation,
   findActiveUserByUsername,
   findConversationForUser,
+  findConversationPeers,
+  findFollowingUsers,
   findLastMessage,
   getOrCreateConversation,
   hydrateMessages,
@@ -314,42 +316,29 @@ export async function getContacts(
   return { users };
 }
 
-// Candidates are fetched in sequential batches of this size, preserving listContactSuggestions
-// ordering (peers → following → followers) until enough eligible recipients are found or exhausted.
-const SHARE_RECIPIENT_BATCH_SIZE = 30;
-
+/**
+ * Suggested recipients for Share Post are the union of:
+ *   1. users the viewer follows (accepted), and
+ *   2. users the viewer already has a direct conversation with.
+ * Post visibility is intentionally NOT part of this stage — suggestions are post-independent.
+ */
 export async function getShareRecipients(
   viewerId: number,
-  postId: number,
   limit: number,
 ): Promise<{ users: ChatUser[] }> {
-  // The requester must be able to view the post to ask who else can see it.
-  const post = await findVisiblePost(viewerId, postId);
+  const [following, peers] = await Promise.all([
+    findFollowingUsers(viewerId, limit),
+    findConversationPeers(viewerId, limit),
+  ]);
 
+  const seen = new Set<number>([viewerId]);
   const users: ChatUser[] = [];
-  let offset = 0;
 
-  while (users.length < limit) {
-    const batch = await listContactSuggestions(viewerId, {
-      q: '',
-      limit: SHARE_RECIPIENT_BATCH_SIZE,
-      offset,
-    });
-
-    for (const candidate of batch) {
-      // Reuse the same per-user access rules as post detail (blocks, private+accepted follow,
-      // close friends) instead of duplicating visibility logic.
-      const access = await getPostAccess(candidate.id, post.userId);
-      if (canViewPost(access, post)) {
-        users.push(candidate);
-        if (users.length >= limit) break;
-      }
-    }
-
-    // Enough recipients, or this short batch means there is nothing left to examine.
+  for (const user of [...following, ...peers]) {
+    if (seen.has(user.id)) continue;
+    seen.add(user.id);
+    users.push(user);
     if (users.length >= limit) break;
-    if (batch.length < SHARE_RECIPIENT_BATCH_SIZE) break;
-    offset += SHARE_RECIPIENT_BATCH_SIZE;
   }
 
   return { users };

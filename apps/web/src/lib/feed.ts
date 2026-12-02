@@ -6,13 +6,14 @@ export type FeedAuthor = { username: string; displayName: string | null; avatarU
 export type FeedMedia = { position: number; url: string };
 export type FeedPost = Engagement & {
     id: number;
+    publicId?: string;
     createdAt: string; // ISO
     caption: string | null;
     tags: string[];
     closeFriendsOnly: boolean;
     commentsDisabled: boolean;
     isMine: boolean;
-    publicId?: string;
+    
     author: FeedAuthor;
     media: FeedMedia[];
 };

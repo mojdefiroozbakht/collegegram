@@ -71,9 +71,10 @@ router.delete('/posts/:postId', requireAuth, async (req: Request, res: Response)
 });
 
 router.get('/posts/:postId/share-recipients', requireAuth, async (req: Request, res: Response) => {
-  const { postId } = validate(postIdParamsSchema, req.params);
+  // Recipients are post-independent; validate the id shape only (no post-visibility check).
+  validate(postIdParamsSchema, req.params);
   const { limit } = validate(shareRecipientsQuerySchema, req.query);
-  const result = await chatService.getShareRecipients(Number(res.locals.userId), postId, limit);
+  const result = await chatService.getShareRecipients(Number(res.locals.userId), limit);
   return res.status(200).json(result);
 });
 

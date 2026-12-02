@@ -22,6 +22,9 @@ import { StoriesProvider } from './context/StoriesContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import NotificationsPage from './pages/NotificationsPage';
 import ChatPage from './pages/ChatPage';
+import ShareLinkCopiedPage from './pages/ShareLinkCopiedPage';
+import ShareSendPage from './pages/ShareSendPage';
+import PublicPostPage from './pages/PublicPostPage';
 
 
 
@@ -46,6 +49,9 @@ export default function App() {
                   <Route path="/register" element={guest(<RegisterPage />)} />
                   <Route path="/verify-email" element={guest(<VerifyEmailPage />)} />
                   <Route path="/home" element={protect(<HomePage />)} />
+                  <Route path="/home/share-link-copied" element={protect(<ShareLinkCopiedPage />)} />
+                  <Route path="/home/share-send" element={protect(<ShareSendPage />)} />
+                  <Route path="/p/:publicId" element={protect(<PublicPostPage />)} />
                   <Route path="/explore" element={protect(<ExplorePage />)} />
                   <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
                   <Route path="/p/:publicId" element={protect(<PostPage />)} />

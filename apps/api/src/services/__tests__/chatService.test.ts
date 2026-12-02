@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canMessage,
   findActiveUserByUsername,
+  findConversationPeers,
+  findFollowingUsers,
   getOrCreateConversation,
   hydrateMessages,
   insertMessage,
-  listContactSuggestions,
 } from '../../repositories/chatRepository.js';
 import { findVisiblePost } from '../postDetailService.js';
 import { canViewPost, getPostAccess } from '../accessService.js';
@@ -19,6 +20,8 @@ vi.mock('../../repositories/chatRepository.js', () => ({
   countUnreadInConversation: vi.fn(),
   findActiveUserByUsername: vi.fn(),
   findConversationForUser: vi.fn(),
+  findConversationPeers: vi.fn(),
+  findFollowingUsers: vi.fn(),
   findLastMessage: vi.fn(),
   getOrCreateConversation: vi.fn(),
   hydrateMessages: vi.fn(),
@@ -49,7 +52,8 @@ const mockCanMessage = vi.mocked(canMessage);
 const mockGetOrCreateConversation = vi.mocked(getOrCreateConversation);
 const mockInsertMessage = vi.mocked(insertMessage);
 const mockHydrateMessages = vi.mocked(hydrateMessages);
-const mockListContactSuggestions = vi.mocked(listContactSuggestions);
+const mockFindFollowingUsers = vi.mocked(findFollowingUsers);
+const mockFindConversationPeers = vi.mocked(findConversationPeers);
 const mockGetPostAccess = vi.mocked(getPostAccess);
 const mockCanViewPost = vi.mocked(canViewPost);
 
@@ -219,142 +223,74 @@ describe('chatService.getShareRecipients', () => {
     vi.resetAllMocks();
   });
 
-  const post = { id: 5, userId: viewerId };
   const a = { id: 10, username: 'a', displayName: null, avatarUrl: null };
   const b = { id: 11, username: 'b', displayName: null, avatarUrl: null };
   const c = { id: 12, username: 'c', displayName: null, avatarUrl: null };
+  const d = { id: 13, username: 'd', displayName: null, avatarUrl: null };
+  const self = { id: viewerId, username: 'me', displayName: null, avatarUrl: null };
 
-  it('filters out contacts who cannot view the post, preserving order', async () => {
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockListContactSuggestions.mockResolvedValueOnce([a, b, c]);
-    mockGetPostAccess.mockResolvedValue({} as any);
-    mockCanViewPost
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+  it('returns users followed by the viewer', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([a, b]);
+    mockFindConversationPeers.mockResolvedValueOnce([]);
 
-    const result = await getShareRecipients(viewerId, 5, 4);
-
-    expect(result.users.map((user) => user.id)).toEqual([10, 12]);
-    expect(mockListContactSuggestions).toHaveBeenCalledWith(viewerId, {
-      q: '',
-      limit: 30,
-      offset: 0,
-    });
-  });
-
-  it('stops once the requested limit is reached', async () => {
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockListContactSuggestions.mockResolvedValueOnce([a, b, c]);
-    mockGetPostAccess.mockResolvedValue({} as any);
-    mockCanViewPost.mockReturnValue(true);
-
-    const result = await getShareRecipients(viewerId, 5, 2);
+    const result = await getShareRecipients(viewerId, 4);
 
     expect(result.users.map((user) => user.id)).toEqual([10, 11]);
-    expect(mockGetPostAccess).toHaveBeenCalledTimes(2);
   });
 
-  it('rejects when the requester cannot view the post', async () => {
-    mockFindVisiblePost.mockRejectedValueOnce(
-      new AppError(404, 'POST_NOT_FOUND', 'این پست پیدا نشد.'),
-    );
+  it('returns peers from existing conversations', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([]);
+    mockFindConversationPeers.mockResolvedValueOnce([c, d]);
 
-    await expect(getShareRecipients(viewerId, 5, 4)).rejects.toMatchObject({
-      status: 404,
-      code: 'POST_NOT_FOUND',
-    });
-    expect(mockListContactSuggestions).not.toHaveBeenCalled();
+    const result = await getShareRecipients(viewerId, 4);
+
+    expect(result.users.map((user) => user.id)).toEqual([12, 13]);
   });
 
-  function makeContacts(count: number, startId = 100) {
-    return Array.from({ length: count }, (_, index) => ({
-      id: startId + index,
-      username: `user${startId + index}`,
-      displayName: null,
-      avatarUrl: null,
-    }));
-  }
+  it('returns the union with duplicates removed', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([a, b]);
+    mockFindConversationPeers.mockResolvedValueOnce([b, c]);
 
-  function pageContacts(all: ReturnType<typeof makeContacts>) {
-    mockListContactSuggestions.mockImplementation(
-      async (_viewerId, { offset = 0, limit }) => all.slice(offset, offset + limit),
-    );
-  }
+    const result = await getShareRecipients(viewerId, 4);
 
-  it('finds eligible recipients beyond the first batch of 30', async () => {
-    const all = makeContacts(35);
-    const target = all[34]!;
-    pageContacts(all);
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockGetPostAccess.mockImplementation(async (candidateId) => ({
-      canViewProfile: candidateId === target.id,
-      canViewCloseFriendsPosts: false,
-    }));
-    mockCanViewPost.mockImplementation((access) => access.canViewProfile);
-
-    const result = await getShareRecipients(viewerId, 5, 4);
-
-    expect(result.users.map((user) => user.id)).toEqual([target.id]);
-    expect(mockListContactSuggestions).toHaveBeenCalledTimes(2);
-    expect(mockListContactSuggestions).toHaveBeenNthCalledWith(1, viewerId, {
-      q: '',
-      limit: 30,
-      offset: 0,
-    });
-    expect(mockListContactSuggestions).toHaveBeenNthCalledWith(2, viewerId, {
-      q: '',
-      limit: 30,
-      offset: 30,
-    });
+    expect(result.users.map((user) => user.id)).toEqual([10, 11, 12]);
   });
 
-  it('stops after the first batch when four eligible recipients are found', async () => {
-    const all = makeContacts(40);
-    pageContacts(all);
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockGetPostAccess.mockResolvedValue({
-      canViewProfile: true,
-      canViewCloseFriendsPosts: false,
-    });
-    mockCanViewPost.mockReturnValue(true);
+  it('never includes the authenticated user', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([self, a]);
+    mockFindConversationPeers.mockResolvedValueOnce([self, c]);
 
-    const result = await getShareRecipients(viewerId, 5, 4);
+    const result = await getShareRecipients(viewerId, 4);
 
-    expect(result.users.map((user) => user.id)).toEqual([100, 101, 102, 103]);
-    expect(mockListContactSuggestions).toHaveBeenCalledTimes(1);
+    expect(result.users.map((user) => user.id)).toEqual([10, 12]);
   });
 
-  it('pages through all candidates and returns fewer than four when exhausted', async () => {
-    const all = makeContacts(40);
-    pageContacts(all);
-    const eligible = new Set([all[0]!.id, all[35]!.id]);
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockGetPostAccess.mockImplementation(async (candidateId) => ({
-      canViewProfile: eligible.has(candidateId),
-      canViewCloseFriendsPosts: false,
-    }));
-    mockCanViewPost.mockImplementation((access) => access.canViewProfile);
+  it('returns an empty list when there are no candidates', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([]);
+    mockFindConversationPeers.mockResolvedValueOnce([]);
 
-    const result = await getShareRecipients(viewerId, 5, 4);
+    const result = await getShareRecipients(viewerId, 4);
 
-    expect(result.users.map((user) => user.id)).toEqual([all[0]!.id, all[35]!.id]);
-    expect(mockListContactSuggestions).toHaveBeenCalledTimes(2);
+    expect(result.users).toEqual([]);
   });
 
-  it('preserves candidate order when filtering', async () => {
-    const all = makeContacts(6);
-    pageContacts(all);
-    const eligible = new Set([100, 102, 104]);
-    mockFindVisiblePost.mockResolvedValueOnce(post as any);
-    mockGetPostAccess.mockImplementation(async (candidateId) => ({
-      canViewProfile: eligible.has(candidateId),
-      canViewCloseFriendsPosts: false,
-    }));
-    mockCanViewPost.mockImplementation((access) => access.canViewProfile);
+  it('applies the limit to the deduplicated union', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([a, b]);
+    mockFindConversationPeers.mockResolvedValueOnce([b, c, d]);
 
-    const result = await getShareRecipients(viewerId, 5, 4);
+    const result = await getShareRecipients(viewerId, 3);
 
-    expect(result.users.map((user) => user.id)).toEqual([100, 102, 104]);
+    expect(result.users.map((user) => user.id)).toEqual([10, 11, 12]);
+  });
+
+  it('does not filter recipients by post access or fetch the post', async () => {
+    mockFindFollowingUsers.mockResolvedValueOnce([a]);
+    mockFindConversationPeers.mockResolvedValueOnce([c]);
+
+    await getShareRecipients(viewerId, 4);
+
+    expect(mockGetPostAccess).not.toHaveBeenCalled();
+    expect(mockCanViewPost).not.toHaveBeenCalled();
+    expect(mockFindVisiblePost).not.toHaveBeenCalled();
   });
 });

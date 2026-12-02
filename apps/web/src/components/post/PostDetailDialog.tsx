@@ -1,3 +1,4 @@
+
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import PostDetailView from './PostDetailView';
@@ -31,7 +32,12 @@ export default function PostDetailDialog({ postId, onClose, onPostChange }: Prop
           </Dialog.Close>
 
           {postId !== null && (
-            <PostDetailView postId={postId} onNavigate={onClose} onGone={onClose} onPostChange={onPostChange} />
+            <PostDetailView
+              postId={postId}
+              onNavigate={onClose}
+              onGone={onClose}
+              onPostChange={onPostChange}
+            />
           )}
         </Dialog.Content>
       </Dialog.Portal>

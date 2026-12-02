@@ -202,6 +202,24 @@ export function markConversationRead(conversationId: number, upToMessageId?: num
   });
 }
 
+/**
+ * Suggested recipients for the Share Post sheet: the union of followed users and existing chat
+ * peers (following first, deduplicated, without the current user), capped by the backend.
+ */
+export function fetchShareRecipients(postId: number, limit = 4) {
+  return api<{ users: ChatUser[] }>(
+    `/posts/${postId}/share-recipients?limit=${limit}`,
+  ).then((d) => d.users);
+}
+
+/** Sends a post to a recipient as a `POST` message inside an existing/new direct conversation. */
+export function sharePost(postId: number, username: string) {
+  return api<{ message: MessageDto }>(`/posts/${postId}/share`, {
+    method: 'POST',
+    body: { username },
+  }).then((d) => d.message);
+}
+
 export function fetchContacts(params: { q?: string; limit?: number } = {}) {
   const query = new URLSearchParams();
   if (params.q) query.set('q', params.q);

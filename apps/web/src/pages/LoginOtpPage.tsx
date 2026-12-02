@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { Mail } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
@@ -12,6 +12,7 @@ import TextField from '../components/ui/TextField';
 import { api } from '../lib/apiClient';
 import { messageFor } from '../lib/errorMessages';
 import { useAuth, type User as AuthUser } from '../context/auth';
+import { destinationFromState } from '../lib/redirect';
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
@@ -26,6 +27,7 @@ const footer = (
 
 export default function LoginOtpPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useAuth();
 
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -77,7 +79,7 @@ export default function LoginOtpPage() {
         body: { email, code: value },
       });
       auth.login(data.token, data.user);
-      navigate('/home', { replace: true });
+      navigate(destinationFromState(location.state) ?? '/home', { replace: true });
     } catch (err) {
       setError(messageFor(err));
       setBusy(false);

@@ -608,3 +608,68 @@ export async function listContactSuggestions(
 
   return merged.slice(offset, offset + limit);
 }
+
+/**
+ * Users followed by the viewer (accepted follow, active account, not blocked in either
+ * direction). Used by the Share Post recipient suggestions together with existing chat peers.
+ */
+export async function findFollowingUsers(
+  viewerId: number,
+  limit: number,
+): Promise<ChatUserRow[]> {
+  return db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followingId))
+    .where(
+      and(
+        eq(follows.followerId, viewerId),
+        eq(follows.status, 'ACCEPTED'),
+        eq(users.status, 'ACTIVE'),
+        sql`not ${blockedBetweenCondition(viewerId, users.id)}`,
+      ),
+    )
+    .orderBy(desc(follows.createdAt), desc(follows.followingId))
+    .limit(limit);
+}
+
+/**
+ * The other participant of every direct conversation that has at least one message and is not
+ * blocked in either direction. Conversations are one-to-one (unique ordered pair), so each peer
+ * appears at most once.
+ */
+export async function findConversationPeers(
+  viewerId: number,
+  limit: number,
+): Promise<ChatUserRow[]> {
+  const peerIdExpr = sql<number>`case when ${conversations.userLowId} = ${viewerId} then ${conversations.userHighId} else ${conversations.userLowId} end`;
+
+  return db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(conversations)
+    .innerJoin(users, eq(users.id, peerIdExpr))
+    .where(
+      and(
+        or(eq(conversations.userLowId, viewerId), eq(conversations.userHighId, viewerId)),
+        eq(users.status, 'ACTIVE'),
+        sql`exists (select 1 from ${messages} where ${messages.conversationId} = ${conversations.id})`,
+        sql`not ${blockedBetweenCondition(viewerId, users.id)}`,
+      ),
+    )
+    .orderBy(
+      sql`${conversations.lastMessageAt} desc nulls last`,
+      desc(conversations.createdAt),
+      desc(conversations.id),
+    )
+    .limit(limit);
+}

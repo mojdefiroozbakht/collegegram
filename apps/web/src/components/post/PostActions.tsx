@@ -1,26 +1,48 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Bookmark, Heart, MessageCircle, Send } from 'lucide-react';
 import { likePost, savePost, unlikePost, unsavePost, type Engagement } from '../../lib/postDetail';
 import { faNumber } from '../../lib/createPost';
+import { openConversation, type ChatUser, type MessageDto } from '../../lib/chat';
 import { useToast } from '../ui/Toast';
+import SharePostDialog from './SharePostDialog';
 
 type Props = {
   postId: number;
+  publicId?: string;
   engagement: Engagement;
   commentsDisabled: boolean;
   onChange: (patch: Partial<Engagement>) => void;
   onComment?: () => void;
   shareUrl: string;
   className?: string;
+  /** Controlled share sheet state; when omitted the sheet is owned by this component. */
+  shareOpen?: boolean;
+  onShareOpenChange?: (open: boolean) => void;
 };
 
 const iconButton =
   'inline-flex cursor-pointer items-center gap-[6px] text-ink transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-40';
 
-export default function PostActions({ postId, engagement, commentsDisabled, onChange, onComment, shareUrl, className = '' }: Props) {
+export default function PostActions({
+  postId,
+  publicId,
+  engagement,
+  commentsDisabled,
+  onChange,
+  onComment,
+  shareUrl,
+  className = '',
+  shareOpen: controlledShareOpen,
+  onShareOpenChange,
+}: Props) {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [liking, setLiking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [ownShareOpen, setOwnShareOpen] = useState(false);
+  const shareOpen = controlledShareOpen ?? ownShareOpen;
+  const setShareOpen = onShareOpenChange ?? setOwnShareOpen;
 
   async function toggleLike() {
     if (liking) return;
@@ -59,13 +81,35 @@ export default function PostActions({ postId, engagement, commentsDisabled, onCh
     }
   }
 
-  function share() {
-    void navigator.clipboard?.writeText(`${location.origin}${shareUrl}`).catch(() => undefined);
-    showToast('لینک کپی شد.');
+  // Surface the success state only after the backend confirmed the POST message.
+  function handleShared({ recipient }: { recipient: ChatUser; message: MessageDto }) {
+    const name = recipient.displayName?.trim() || recipient.username;
+    showToast(
+      `پست برای ${name} فرستاده شد.`,
+      {
+        label: (
+          <>
+            <span className="hidden lg:inline">دیدن گفت‌وگو</span>
+            <span className="lg:hidden">دیدن</span>
+          </>
+        ),
+        onClick: () => {
+          void openConversation(recipient.username)
+            .then((conversation) => navigate(`/messages/${conversation.id}`))
+            .catch(() => navigate('/messages'));
+        },
+      },
+      { icon: 'send', widthClassName: 'w-[247px] lg:w-[293px]' },
+    );
   }
 
+  const shareLink = publicId
+    ? `${location.origin}/p/${publicId}`
+    : `${location.origin}${shareUrl}`;
+
   return (
-    <div className={`flex items-center gap-[16px] ${className}`}>
+    <>
+      <div className={`flex items-center gap-[14px] ${className}`}>
       <button
         type="button"
         onClick={toggleLike}
@@ -91,7 +135,7 @@ export default function PostActions({ postId, engagement, commentsDisabled, onCh
         <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
         <span className="text-[13px]">{faNumber(engagement.commentsCount)}</span>
       </button>
-      <button type="button" onClick={share} aria-label="اشتراک‌گذاری" className={iconButton}>
+      <button type="button" onClick={() => setShareOpen(true)} aria-label="اشتراک‌گذاری" className={iconButton}>
         <Send size={21} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <div className="flex-1" />
@@ -110,6 +154,17 @@ export default function PostActions({ postId, engagement, commentsDisabled, onCh
           aria-hidden="true"
         />
       </button>
-    </div>
+      </div>
+
+      <SharePostDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        postId={postId}
+        link={shareLink}
+        saved={engagement.viewerHasSaved}
+        onSave={() => void setSaved(true, false)}
+        onSent={handleShared}
+      />
+    </>
   );
 }

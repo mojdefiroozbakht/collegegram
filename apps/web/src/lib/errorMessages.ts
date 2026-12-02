@@ -12,6 +12,8 @@ export const errorMessages: Record<string, string> = {
   TOO_MANY_LOGIN_ATTEMPTS: 'تلاش‌های ورود زیاد بود؛ کمی بعد دوباره تلاش کنید.',
   UNAUTHENTICATED: 'ابتدا وارد شوید.',
   USER_NOT_FOUND: 'حساب کاربری پیدا نشد.',
+  POST_NOT_FOUND: 'این پست پیدا نشد.',
+  PRIVATE_ACCOUNT: 'این حساب خصوصی است.',
   NETWORK_ERROR: 'ارتباط با سرور برقرار نشد.',
   FILE_TOO_LARGE: 'هر عکس حداکثر ۱۰ مگابایت باشد.',
   UNSUPPORTED_MEDIA_TYPE: 'فقط عکس jpg، png یا webp قابل قبول است.',
@@ -24,8 +26,7 @@ export const errorMessages: Record<string, string> = {
   MESSAGE_NOT_FOUND: 'پیام پیدا نشد.',
   CANNOT_MESSAGE_SELF: 'نمی‌توانی به خودت پیام بدهی.',
   NOT_POST_OWNER: 'فقط نویسنده‌ی پست می‌تواند آن را ویرایش یا حذف کند.',
-  POST_NOT_FOUND: 'این پست پیدا نشد.',
-  PRIVATE_ACCOUNT: 'این حساب خصوصی است.',
+ 
 };
 
 export function messageFor(error: unknown): string {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +14,7 @@ import TextField from '../components/ui/TextField';
 import { api, ApiError } from '../lib/apiClient';
 import { messageFor } from '../lib/errorMessages';
 import { useAuth, type User as AuthUser } from '../context/auth';
+import { destinationFromState } from '../lib/redirect';
 
 const schema = z.object({
   identifier: z.string().trim().min(1, { message: 'نام کاربری یا ایمیل را وارد کنید.' }),
@@ -24,6 +25,7 @@ type LoginValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useAuth();
   const [serverError, setServerError] = useState<ApiError | null>(null);
 
@@ -44,7 +46,7 @@ export default function LoginPage() {
     try {
       const data = await api<{ token: string; user: AuthUser }>('/auth/login', { method: 'POST', body: values });
       auth.login(data.token, data.user);
-      navigate('/home', { replace: true });
+      navigate(destinationFromState(location.state) ?? '/home', { replace: true });
     } catch (err) {
       setServerError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', ''));
     }
@@ -109,7 +111,7 @@ export default function LoginPage() {
 
         <Divider />
 
-        <Button variant="outline" onClick={() => navigate('/login/otp')}>
+        <Button variant="outline" onClick={() => navigate('/login/otp', { state: location.state })}>
           ورود با کد تایید
         </Button>
       </form>

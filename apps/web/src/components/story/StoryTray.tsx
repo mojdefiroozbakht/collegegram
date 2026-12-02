@@ -10,7 +10,7 @@ function ringOf(user: TrayUser): string {
   return user.hasCloseFriends ? 'border-emerald-500' : 'border-primary';
 }
 
-function Bubble({
+export function Bubble({
   label,
   avatar,
   ring,
