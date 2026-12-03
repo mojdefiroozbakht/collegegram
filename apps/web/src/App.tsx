@@ -53,6 +53,7 @@ export default function App() {
                   <Route path="/home/share-send" element={protect(<ShareSendPage />)} />
                   <Route path="/p/:publicId" element={protect(<PublicPostPage />)} />
                   <Route path="/explore" element={protect(<ExplorePage />)} />
+                  <Route path="/search" element={protect(<ExplorePage />)} />
                   <Route path="/explore/tag/:name" element={protect(<TagPostsPage />)} />
                   <Route path="/p/:publicId" element={protect(<PostPage />)} />
                   <Route path="/notifications" element={protect(<NotificationsPage />)} />
